@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bobaly – Bubble Tea 3D à Dakar</title>
+<meta name="claude:search" content="Maquette de site de boutique de bubble tea avec tasse 3D réaliste en temps réel (verre, perles de tapioca, glaçons, reflets, ombres) que l’on fait tourner, configurateur de boisson, menu avec rendus 3D, panier et commande WhatsApp, compte à rebours happy hour et preuve sociale. Proche d’un configurateur de produit 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg1:#fff3e6;--bg2:#ffd9e6;--card:rgba(255,255,255,.72);--sol:#fff;--tx:#3a2620;--mu:#7d6a62;--pk:#ff4f84;--ln:rgba(90,50,40,.14);--hd:rgba(255,243,230,.85);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#1b1214;--bg2:#2d1823;--card:rgba(48,32,36,.72);--sol:#2a1d20;--tx:#fbeee6;--mu:#c4b0a8;--ln:rgba(255,230,220,.14);--hd:rgba(27,18,20,.85)}}
+:root[data-theme="dark"]{--bg1:#1b1214;--bg2:#2d1823;--card:rgba(48,32,36,.72);--sol:#2a1d20;--tx:#fbeee6;--mu:#c4b0a8;--ln:rgba(255,230,220,.14);--hd:rgba(27,18,20,.85)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(80px + env(safe-area-inset-top,0px));height:100%}
+body{margin:0;min-height:100%;color:var(--tx);font-family:Nunito,system-ui,sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:60}
+h1,h2,h3,.lg{font-family:"Baloo 2",Nunito,sans-serif;margin:0;line-height:1.05}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.bar{background:var(--tx);color:var(--bg1);text-align:center;font-weight:800;font-size:13px;padding:8px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--hd);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.nav{display:flex;align-items:center;gap:16px;height:64px}
+.logo{font:800 27px "Baloo 2";color:var(--pk);margin-right:auto}
+nav{display:flex;gap:20px;font-weight:800;font-size:15px}
+nav a:hover{color:var(--pk)}
+.btn{border:0;cursor:pointer;font:800 16px Nunito,sans-serif;padding:14px 22px;border-radius:999px;background:var(--pk);color:#fff;box-shadow:0 6px 0 #c8265a,0 14px 24px rgba(255,79,132,.35);transition:transform .15s,box-shadow .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c8265a}
+.btn.wa{background:#25d366;box-shadow:0 6px 0 #15a04a,0 14px 24px rgba(37,211,102,.3)}
+.btn.sm{padding:10px 16px;font-size:14px}
+.cartb{position:relative;background:var(--sol);border:1px solid var(--ln);border-radius:999px;padding:9px 16px;font:800 15px Nunito;cursor:pointer;color:var(--tx)}
+.cartb b{position:absolute;top:-7px;right:-5px;background:var(--pk);color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.bump{animation:bump .4s}@keyframes bump{50%{transform:scale(1.3)}}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;padding:22px 0}
+.stage{position:relative;height:clamp(460px,76vh,720px);border-radius:36px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.75),rgba(255,255,255,0) 62%),linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,120,160,.16));border:1px solid var(--ln);touch-action:pan-y;cursor:grab}
+.stage:active{cursor:grabbing}
+canvas#c{width:100%;height:100%;display:block}
+.ov{position:absolute;left:26px;top:24px;pointer-events:none;max-width:60%}
+.ov h1{font-size:clamp(34px,5.4vw,66px);font-weight:800}
+.ov h1 em{font-style:normal;color:var(--pk)}
+.ov p{color:var(--mu);font-weight:700;margin:8px 0 0;max-width:320px}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:800;font-size:13px;color:var(--mu);pointer-events:none;animation:hn 2.4s ease-in-out infinite}
+@keyframes hn{50%{opacity:.4}}
+.live{position:absolute;right:16px;top:16px;background:var(--sol);border:1px solid var(--ln);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:800;display:flex;gap:7px;align-items:center}
+.live i{width:9px;height:9px;border-radius:50%;background:#25d366;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.3}}
+.pn{background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--ln);border-radius:36px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(120,50,70,.15)}
+.badge{align-self:flex-start;background:var(--pk);color:#fff;font-weight:800;font-size:12px;border-radius:99px;padding:5px 12px}
+.pn h2{font-size:34px}
+.stars{color:#ffb400;font-weight:800;font-size:14px}.stars span{color:var(--mu);margin-left:6px}
+.dsc{color:var(--mu);margin:0;font-size:15px}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.th{flex:0 0 72px;height:92px;border-radius:20px;border:2px solid transparent;background:var(--sol);cursor:pointer;padding:2px;transition:.2s}
+.th img{width:100%;height:100%;object-fit:contain}.th.on{border-color:var(--pk);transform:translateY(-4px)}
+.opt b{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--ln);background:var(--sol);color:var(--tx);font:800 13.5px Nunito;padding:8px 13px;border-radius:99px;cursor:pointer;transition:.2s}
+.chip.on{background:var(--tx);color:var(--bg1);border-color:var(--tx)}
+.buy{display:flex;align-items:center;gap:12px;margin-top:4px}
+.price{font:800 32px "Baloo 2";margin-right:auto}.price small{display:block;font:700 12px Nunito;color:var(--mu)}
+.trust{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--mu)}
+.mq{background:var(--tx);color:var(--bg1);overflow:hidden;white-space:nowrap;padding:13px 0;font:800 19px "Baloo 2";margin:14px 0}
+.mq div{display:inline-block;animation:mq 30s linear infinite}@keyframes mq{to{transform:translateX(-50%)}}
+section{padding:30px 0}
+.st{font-size:clamp(30px,5vw,48px);font-weight:800}.sub{color:var(--mu);margin:6px 0 18px;font-weight:700}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px}
+.tab{border:1.5px solid var(--ln);background:var(--sol);color:var(--tx);font:800 14px Nunito;padding:10px 18px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--pk);color:#fff;border-color:var(--pk)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:30px;padding:14px;position:relative;transition:transform .3s,box-shadow .3s;animation:pop .5s both;display:flex;flex-direction:column}
+@keyframes pop{from{opacity:0;transform:translateY(22px) scale(.95)}}
+.card:hover{transform:translateY(-8px);box-shadow:0 26px 40px rgba(120,50,70,.2)}
+.card img{width:100%;aspect-ratio:360/440;object-fit:contain;transition:transform .5s}.card:hover img{transform:scale(1.06) rotate(-2deg)}
+.tag{position:absolute;top:14px;left:14px;background:var(--pk);color:#fff;font-size:11px;font-weight:800;padding:4px 11px;border-radius:99px}
+.card h3{font-size:22px}.card p{font-size:13.5px;color:var(--mu);margin:4px 0 12px;flex:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pr{font:800 20px "Baloo 2"}
+.add{width:44px;height:44px;border-radius:50%;border:0;background:var(--pk);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 4px 0 #c8265a}
+.add:active{transform:translateY(3px);box-shadow:0 1px 0 #c8265a}
+.link{background:none;border:0;color:var(--pk);font:800 13px Nunito;cursor:pointer;padding:0}
+.promo{border-radius:36px;padding:32px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;color:#fff;background:linear-gradient(120deg,#7b4de0,#ff4f84 70%,#ff9a5a)}
+.promo h2{font-size:clamp(28px,4.6vw,44px)}
+.cd{display:flex;gap:8px}.cd div{background:rgba(255,255,255,.2);backdrop-filter:blur(6px);border-radius:18px;padding:10px;text-align:center;min-width:68px;font:800 30px "Baloo 2"}
+.cd small{display:block;font:700 11px Nunito;opacity:.85}
+.revs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.rev{background:var(--card);border:1px solid var(--ln);border-radius:26px;padding:22px}
+.rev .s{color:#ffb400;letter-spacing:2px}.rev p{margin:8px 0}.rev span{font-weight:800;font-size:13px;color:var(--mu)}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+footer{background:var(--tx);color:var(--bg1);padding:34px 0 26px;margin-top:26px}
+footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;font-size:14px}
+footer h3{font-size:22px;color:#ff9fbd;margin-bottom:8px}.note{text-align:center;font-size:12px;opacity:.65;margin-top:18px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(410px,100%);background:var(--sol);z-index:80;transform:translateX(105%);transition:transform .35s;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.drawer.open{transform:none}
+.sh{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;opacity:0;pointer-events:none;transition:.3s}.sh.open{opacity:1;pointer-events:auto}
+.items{flex:1;overflow:auto;margin:14px 0}
+.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.it span{flex:1;font-weight:800}.it small{display:block;color:var(--mu);font-weight:400;font-size:12px}
+.q{display:flex;align-items:center;gap:8px;font-weight:800}.q button{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ln);background:none;color:var(--tx);font-weight:800;cursor:pointer}
+.tot{display:flex;justify-content:space-between;font:800 24px "Baloo 2";margin-bottom:12px}
+.free{font-size:12.5px;font-weight:800;color:var(--mu);margin-bottom:10px}
+.toast,.sp{position:fixed;left:50%;translate:-50% 120px;background:var(--tx);color:var(--bg1);padding:12px 20px;border-radius:99px;font-weight:800;z-index:90;transition:translate .4s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.toast{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+.sp{bottom:calc(74px + env(safe-area-inset-bottom,0px));background:var(--sol);color:var(--tx);border:1px solid var(--ln);font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toast.on,.sp.on{translate:-50% 0}
+@media (max-width:860px){nav{display:none}.hero,.promo{grid-template-columns:1fr}.stage{height:62vh;min-height:430px}.ov{max-width:70%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bar">🚚 Livraison offerte dès 5 000 FCFA · 🎉 Happy Hour : 2 achetés = 1 offert jusqu’à 18 h</div>
+<header><div class="wrap nav"><a class="logo" href="#top">🧋 Bobaly</a>
+<nav><a href="#top">Créer ma boisson</a><a href="#menu">Menu</a><a href="#promo">Promos</a><a href="#avis">Avis</a><a href="#contact">Contact</a></nav>
+<button class="cartb" id="cb" aria-label="Ouvrir le panier">🛒 Panier<b id="cn">0</b></button></div></header>
+
+<main class="wrap" id="top">
+<div class="hero">
+<div class="stage" id="stage"><canvas id="c"></canvas>
+<div class="ov"><h1>Le vrai goût du <em>bubble tea</em></h1><p>Perles fondantes, thés frais, saveurs de chez nous.</p></div>
+<div class="live"><i></i><span id="lv">12 commandes aujourd’hui</span></div>
+<div class="hint">↻ Glisse pour tourner la tasse</div></div>
+<div class="pn" id="pn">
+<span class="badge" id="pb"></span><h2 id="pt"></h2>
+<div class="stars">★★★★★<span id="ps"></span></div><p class="dsc" id="pd"></p>
+<div class="rail" id="rail"></div>
+<div class="opt"><b>Taille</b><div class="chips" data-k="size"></div></div>
+<div class="opt"><b>Sucre</b><div class="chips" data-k="sugar"></div></div>
+<div class="opt"><b>Glaçons</b><div class="chips" data-k="ice"></div></div>
+<div class="opt"><b>Topping</b><div class="chips" data-k="top"></div></div>
+<div class="buy"><div class="price"><span id="pp"></span><small>Paiement Wave · Orange Money · cash</small></div><button class="btn" id="badd">Ajouter 🧋</button></div>
+<div class="trust"><span>⚡ Prêt en 10 min</span><span>🚚 Livraison dans tout Dakar</span><span>🌿 100 % frais</span></div>
+</div></div>
+<div class="mq"><div id="mq"></div></div>
+
+<section id="menu"><h2 class="st rv">Notre menu</h2><p class="sub rv">Chaque boisson est un rendu 3D : ce que tu vois, c’est ce que tu bois.</p>
+<div class="tabs rv" id="tabs"></div><div class="grid" id="grid"></div></section>
+
+<section id="promo"><div class="promo rv"><div><h2>Happy Hour : 2 achetés = 1 offert 🎉</h2><p style="margin:8px 0 0;opacity:.92;font-weight:700">Sur tout le menu, tous les jours jusqu’à 18 h.</p></div>
+<div class="cd"><div id="ch">00<small>heures</small></div><div id="cm">00<small>min</small></div><div id="cs">00<small>sec</small></div></div></div></section>
+
+<section id="avis"><h2 class="st rv">Ils en parlent</h2><p class="sub rv">Des clients qui reviennent chaque semaine.</p><div class="revs">
+<div class="rev rv"><div class="s">★★★★★</div><p>Le bissap boba est une tuerie ! Livré en 15 minutes, tout était frais.</p><span>— Awa, Plateau</span></div>
+<div class="rev rv"><div class="s">★★★★★</div><p>Le meilleur taro de Dakar, et commander sur WhatsApp c’est ultra pratique.</p><span>— Moussa, Mermoz</span></div>
+<div class="rev rv"><div class="s">★★★★★</div><p>Parfait pour nos anniversaires. Les perles sont toujours fondantes.</p><span>— Fatou, Almadies</span></div></div></section>
+</main>
+
+<footer id="contact"><div class="wrap">
+<div><h3>🧋 Bobaly</h3>Bubble tea frais, perles maison.<br>Livraison dans tout Dakar.</div>
+<div><h3>Horaires</h3>Lun – Dim : 11 h – 22 h</div>
+<div><h3>Commander</h3><a id="wa" href="#" target="_blank" rel="noopener">WhatsApp · +221 77 000 00 00</a><br>Wave, Orange Money ou cash</div>
+<div><h3>Suis-nous</h3>Instagram · TikTok · Facebook</div></div>
+<div class="note">Maquette de démonstration · nom, prix, photos et numéro à personnaliser</div></footer>
+
+<div class="sh" id="sh"></div>
+<aside class="drawer" id="dr"><div class="row"><h2 style="font-size:28px">Ton panier 🧋</h2><button style="background:none;border:0;color:var(--tx);font-size:26px;cursor:pointer" id="cx" aria-label="Fermer">✕</button></div>
+<div class="items" id="items"></div><div class="free" id="free"></div><div class="tot"><span>Total</span><span id="tt">0 FCFA</span></div>
+<button class="btn wa" id="send">Envoyer ma commande sur WhatsApp</button></aside>
+<div class="sp" id="sp"></div><div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const fmt=n=>n.toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g," ")+" FCFA";
+const PH="221770000000";
+const F=[
+{n:"Classic Milk Tea",c:"milk",p:1500,g:["#8a5a35","#c89a6c","#ecd2b3"],t:"pearl",d:"Thé noir, lait onctueux et perles fondantes.",tag:"Best-seller"},
+{n:"Brown Sugar Boba",c:"milk",p:2000,g:["#7a4521","#b97a42","#f1dcc0"],tiger:1,t:"pearl",d:"Sucre brun caramélisé, tigrures sur la paroi."},
+{n:"Taro Dream",c:"milk",p:2000,g:["#9b7bd6","#c4aaf0","#efe6fb"],t:"pearl",d:"Taro violet, crémeux et doux.",tag:"Coup de cœur"},
+{n:"Matcha Latte",c:"milk",p:2200,g:["#5f8f3b","#97c26a","#e7f2d6"],t:"jelly",d:"Matcha premium, lait frais, gelée."},
+{n:"Bissap Pop",c:"fruit",p:1500,g:["#7e0f3c","#c2185b","#ff6e9a"],t:"pop",d:"Bissap frais et popping boba qui éclate.",tag:"Made in Sénégal"},
+{n:"Mangue Passion",c:"fruit",p:1800,g:["#ff8a00","#ffc233","#fff0a8"],t:"pop",d:"Mangue, fruit de la passion, glaçons."},
+{n:"Fraise Litchi",c:"fruit",p:1800,g:["#e03060","#ff7aa2","#ffe1ea"],t:"jelly",d:"Fraise juteuse, litchi, gelée."},
+{n:"Baobab Smoothie",c:"smoothie",p:2000,g:["#d9c08a","#efe0b8","#fff7e4"],t:"pearl",d:"Pain de singe, banane, yaourt.",tag:"Local"},
+{n:"Mangue Coco",c:"smoothie",p:2200,g:["#ffa300","#ffd25a","#fff6dc"],t:"pop",d:"Mangue mixée et lait de coco."}];
+const TOPS=[["Perles","pearl"],["Popping","pop"],["Gelée","jelly"],["Sans","none"]];
+const O={size:[["Moyen",0],["Grand",400]],sugar:[["0 %"],["50 %"],["100 %"]],ice:[["Normal"],["Peu"],["Sans"]],top:TOPS};
+const S={f:0,size:0,sugar:2,ice:0,top:0};
+const CATS=[["all","Tout"],["milk","Thés au lait"],["fruit","Fruités"],["smoothie","Smoothies"]];
+
+/* ---------- Scène 3D ---------- */
+const cv=$("#c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
+const es=new THREE.Scene();
+es.add(new THREE.Mesh(new THREE.SphereGeometry(40,32,16),new THREE.MeshBasicMaterial({color:0xf3dfd0,side:THREE.BackSide})));
+[[0,14,6,12,5],[-14,5,4,5,12],[14,4,-4,5,10],[0,6,-16,14,6]].forEach(a=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),new THREE.MeshBasicMaterial({color:new THREE.Color(7,7,7),side:THREE.DoubleSide}));m.position.set(a[0],a[1],a[2]);m.lookAt(0,2,0);es.add(m)});
+sc.environment=new THREE.PMREMGenerator(R).fromScene(es,.03).texture;
+const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=6;
+Object.assign(key.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:1,far:25});key.shadow.camera.updateProjectionMatrix();sc.add(key,new THREE.AmbientLight(0xffe7d8,.35));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.22}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+const G=new THREE.Group();sc.add(G);
+const H=3.2,rb=.72,rt=1.05,rr=y=>rb+(rt-rb)*y/H,V=(a,b)=>new THREE.Vector2(a,b);
+const cp=[V(0,0),V(rb-.05,0)];for(let i=0;i<=24;i++){const y=H*i/24;cp.push(V(rr(y),y))}
+const cupM=new THREE.Mesh(new THREE.LatheGeometry(cp,72),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.2,roughness:.03,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:2.2,side:THREE.DoubleSide,depthWrite:false}));cupM.renderOrder=3;G.add(cupM);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(rt,.03,14,72),cupM.material);rim.rotation.x=Math.PI/2;rim.position.y=H;G.add(rim);
+const LH=2.7,lp=[V(0,.07)];for(let i=0;i<=20;i++){const y=.07+(LH-.07)*i/20;lp.push(V(rr(y)-.055,y))}lp.push(V(0,LH));
+const tx=document.createElement("canvas");tx.width=512;tx.height=256;const tex=new THREE.CanvasTexture(tx);tex.encoding=THREE.sRGBEncoding;
+const liq=new THREE.Mesh(new THREE.LatheGeometry(lp,72),new THREE.MeshPhysicalMaterial({map:tex,roughness:.3,clearcoat:.5,transparent:true,opacity:.94,envMapIntensity:.8}));liq.castShadow=true;liq.renderOrder=1;G.add(liq);
+const lid=new THREE.Mesh(new THREE.SphereGeometry(1.08,48,24,0,Math.PI*2,0,Math.PI/3.2),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.35,roughness:.05,clearcoat:1,envMapIntensity:2.2,side:THREE.DoubleSide,depthWrite:false}));lid.position.y=H-.5;lid.renderOrder=4;G.add(lid);
+const sx=document.createElement("canvas");sx.width=32;sx.height=128;const g2=sx.getContext("2d");for(let i=0;i<8;i++){g2.fillStyle=i%2?"#fff":"#ff4f84";g2.fillRect(0,i*16,32,16)}
+const st=new THREE.CanvasTexture(sx);st.encoding=THREE.sRGBEncoding;
+const straw=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,4.6,24),new THREE.MeshPhysicalMaterial({map:st,roughness:.3,clearcoat:.8,transparent:true,opacity:.92}));straw.position.set(.28,3.2,0);straw.rotation.z=-.12;straw.castShadow=true;G.add(straw);
+const ice=[];for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),new THREE.MeshPhysicalMaterial({color:0xeaf6ff,transparent:true,opacity:.42,roughness:.04,clearcoat:1,envMapIntensity:2.4}));m.renderOrder=2;m.userData={a:Math.random()*6,x:(Math.random()-.5)*.8,z:(Math.random()-.5)*.8,y:LH-.32-Math.random()*.15};G.add(m);ice.push(m)}
+const N=56,pm=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.18,clearcoat:1,clearcoatRoughness:.08,transparent:true,envMapIntensity:1.4});
+let pr=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,22,16),pm,N);pr.castShadow=false;G.add(pr);
+const PP=[];for(let i=0;i<N;i++){const l=Math.floor(i/12),y=.14+l*.17,Rr=rr(y)-.17,a=i*2.4+l,r=Rr*Math.sqrt(((i%12)+.6)/12.6);PP.push([Math.cos(a)*r,y,Math.sin(a)*r,Math.random()*6])}
+const dm=new THREE.Object3D(),cc=new THREE.Color();let t0=-9,tp="pearl";
+function setTop(k){tp=k;pr.visible=k!=="none";if(k==="none")return;
+ pr.geometry=k==="jelly"?new THREE.BoxGeometry(.17,.17,.17):new THREE.SphereGeometry(k==="pop"?.085:.1,22,16);pm.opacity=k==="pearl"?1:.88;
+ const pal=["#ff6b9d","#ffd23f","#ff8a3d","#8be04e"];for(let i=0;i<N;i++){pr.setColorAt(i,cc.set(k==="pearl"?"#1b100d":k==="jelly"?"#8ff0cf":pal[i%4]))}pr.instanceColor.needsUpdate=true}
+function paint(f){const g=tx.getContext("2d"),h=256,gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,f.g[0]);gr.addColorStop(.6,f.g[1]);gr.addColorStop(1,f.g[2]);g.fillStyle=gr;g.fillRect(0,0,512,h);
+ if(f.tiger){g.strokeStyle="rgba(60,25,8,.6)";g.lineWidth=9;for(let i=0;i<28;i++){const x=i*18.3;g.beginPath();g.moveTo(x,h);g.quadraticCurveTo(x+22*Math.sin(i*2),h*.5,x+12,0);g.stroke()}}
+ tex.needsUpdate=true}
+const cd=[];for(let i=0;i<90;i++){cd.push([Math.random()*6.28,.25+Math.random()*2.8,.016+Math.random()*.025])}
+const dr=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.5,roughness:0,clearcoat:1,envMapIntensity:3}),cd.length);
+cd.forEach((d,i)=>{const r=rr(d[1])+.01;dm.position.set(Math.cos(d[0])*r,d[1],Math.sin(d[0])*r);dm.scale.set(d[2],d[2]*1.5,d[2]*.6);dm.rotation.y=-d[0];dm.updateMatrix();dr.setMatrixAt(i,dm.matrix)});G.add(dr);
+function pearls(t){const e=t-t0;for(let i=0;i<N;i++){const p=PP[i],d=Math.max(0,1-(e-i*.012)*1.8),o=d*d*2.2;dm.position.set(p[0],p[1]+o+Math.sin(t*1.3+p[3])*.004,p[2]);dm.rotation.set(p[3],p[3]*2,0);dm.scale.setScalar(1);dm.updateMatrix();pr.setMatrixAt(i,dm.matrix)}pr.instanceMatrix.needsUpdate=true}
+function apply(quick){const f=F[S.f];paint(f);setTop(TOPS[S.top][1]);if(!quick)t0=performance.now()/1000;else t0=-9;
+ ice.forEach((m,i)=>m.visible=i<[5,2,0][S.ice])}
+cam.position.set(0,2.5,8.4);cam.lookAt(0,1.75,0);
+let ry=.5,vy=0,drag=0,lx=0,tilt=0,sz=1,vis=true,fresh=0;
+const stg=$("#stage");
+stg.addEventListener("pointerdown",e=>{drag=1;lx=e.clientX;vy=0;stg.setPointerCapture(e.pointerId)});
+stg.addEventListener("pointermove",e=>{if(drag){vy=(e.clientX-lx)*.012;ry+=vy;lx=e.clientX}else tilt=((e.clientX/innerWidth)-.5)*.3});
+["pointerup","pointercancel"].forEach(n=>stg.addEventListener(n,()=>drag=0));
+function size(){const w=stg.clientWidth,h=stg.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.position.z=w/h<.9?11.5:8.4;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stg);size();
+new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(stg);
+function loop(ms){requestAnimationFrame(loop);if(!vis)return;const t=ms/1000;
+ if(!drag){vy*=.95;ry+=vy+.006}
+ G.rotation.y=ry;G.rotation.x=tilt*.3;G.position.y=Math.sin(t*1.2)*.04;
+ const e=t-t0;fresh=e<2?1:0;const b=e<1.5?1+.07*Math.exp(-4*e)*Math.sin(15*e):1;
+ sz+=(([1,1.13][S.size])-sz)*.1;G.scale.set(sz/b,sz*b,sz/b);
+ if(fresh)pearls(t);
+ ice.forEach(m=>{const u=m.userData;m.position.set(u.x+Math.sin(t+u.a)*.06,u.y+Math.sin(t*1.4+u.a)*.04,u.z);m.rotation.set(t*.2+u.a,t*.3,u.a)});
+ R.render(sc,cam)}
+/* instantanés 3D pour le menu */
+function snap(i){S.f=i;S.top=TOPS.findIndex(x=>x[1]===F[i].t);apply(true);pearls(0);G.rotation.set(0,.55,0);G.scale.set(1,1,1);G.position.y=0;
+ R.setPixelRatio(1);R.setSize(360,440,false);cam.aspect=360/440;cam.position.z=8.9;cam.updateProjectionMatrix();R.render(sc,cam);return cv.toDataURL("image/png")}
+const IMG=[];for(let i=0;i<F.length;i++)IMG.push(snap(i));
+S.f=0;S.top=0;size();apply(false);requestAnimationFrame(loop);
+
+/* ---------- Interface vendeur ---------- */
+let cat="all",cart=[];
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1900)}
+function price(){const f=F[S.f],tk=TOPS[S.top][1];return f.p+O.size[S.size][1]+(tk!=="none"&&tk!==f.t?300:0)}
+function panel(){const f=F[S.f];$("#pt").textContent=f.n;$("#pd").textContent=f.d;$("#pb").textContent=f.tag||"Fait minute";$("#pb").style.display="";$("#pp").textContent=fmt(price());
+ $("#ps").textContent=" "+(4.7+(S.f%3)*.1).toFixed(1)+" · "+(80+S.f*37)+" avis";$$(".th").forEach((t,i)=>t.classList.toggle("on",i===S.f));
+ $$(".chips").forEach(c=>{const k=c.dataset.k;[...c.children].forEach((b,i)=>b.classList.toggle("on",i===S[k]))})}
+$("#rail").innerHTML=F.map((f,i)=>'<button class="th" data-i="'+i+'" aria-label="'+f.n+'"><img src="'+IMG[i]+'" alt="'+f.n+'"></button>').join("");
+$("#rail").onclick=e=>{const b=e.target.closest(".th");if(!b)return;pick(+b.dataset.i)};
+function pick(i){S.f=i;S.top=TOPS.findIndex(x=>x[1]===F[i].t);apply(false);panel()}
+$$(".chips").forEach(c=>{const k=c.dataset.k;c.innerHTML=O[k].map((o,i)=>'<button class="chip" data-i="'+i+'">'+o[0]+'</button>').join("");
+ c.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S[k]=+b.dataset.i;if(k==="top"||k==="ice")apply(false);panel()}});
+function note(){return O.size[S.size][0]+" · sucre "+O.sugar[S.sugar][0]+" · glaçons "+O.ice[S.ice][0].toLowerCase()+" · "+TOPS[S.top][0]}
+function add(n,p,nt){const x=cart.find(c=>c.n===n&&c.nt===nt);x?x.q++:cart.push({n,p,q:1,nt});upd();toast("🧋 "+n+" ajouté !");const b=$(".cartb");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}
+$("#badd").onclick=()=>add(F[S.f].n,price(),note());
+function upd(){const q=cart.reduce((a,x)=>a+x.q,0),t=cart.reduce((a,x)=>a+x.q*x.p,0);$("#cn").textContent=q;$("#tt").textContent=fmt(t);
+ $("#free").textContent=t>=5000?"✅ Livraison offerte !":"Plus que "+fmt(5000-t)+" pour la livraison offerte";
+ $("#items").innerHTML=cart.length?cart.map((x,i)=>'<div class="it"><span>'+x.n+'<small>'+x.nt+' · '+fmt(x.p)+'</small></span><div class="q"><button data-i="'+i+'" data-d="-1">−</button>'+x.q+'<button data-i="'+i+'" data-d="1">+</button></div></div>').join(""):'<p style="color:var(--mu)">Ton panier est vide. Choisis une boisson 🧋</p>';
+ const msg="Bonjour Bobaly 👋 Je souhaite commander :\n"+cart.map(x=>"• "+x.q+" × "+x.n+" ("+x.nt+")").join("\n")+"\nTotal : "+t+" FCFA";
+ $("#send").onclick=()=>{if(!cart.length){toast("Ajoute une boisson d’abord");return}window.open("https://wa.me/"+PH+"?text="+encodeURIComponent(msg),"_blank")}}
+$("#items").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;cart[i].q+=+b.dataset.d;if(cart[i].q<1)cart.splice(i,1);upd()};
+const dw=o=>{$("#dr").classList.toggle("open",o);$("#sh").classList.toggle("open",o)};
+$("#cb").onclick=()=>dw(true);$("#cx").onclick=$("#sh").onclick=()=>dw(false);
+$("#tabs").innerHTML=CATS.map(c=>'<button class="tab'+(c[0]==="all"?" on":"")+'" data-c="'+c[0]+'">'+c[1]+'</button>').join("");
+$("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;cat=b.dataset.c;$$(".tab").forEach(t=>t.classList.toggle("on",t===b));grid()};
+function grid(){$("#grid").innerHTML=F.map((f,i)=>({f,i})).filter(o=>cat==="all"||o.f.c===cat).map((o,k)=>'<div class="card" style="animation-delay:'+k*60+'ms">'+(o.f.tag?'<span class="tag">'+o.f.tag+'</span>':"")+'<img src="'+IMG[o.i]+'" alt="'+o.f.n+'"><h3>'+o.f.n+'</h3><p>'+o.f.d+'</p><div class="row"><span class="pr">'+fmt(o.f.p)+'</span><button class="add" aria-label="Ajouter" data-i="'+o.i+'">+</button></div><button class="link" data-v="'+o.i+'" style="margin-top:8px;text-align:left">Personnaliser en 3D →</button></div>').join("")}
+$("#grid").onclick=e=>{const a=e.target.closest(".add"),v=e.target.closest(".link");if(a){const f=F[+a.dataset.i];add(f.n,f.p,"Moyen · sucre 100 % · glaçons normal · "+TOPS.find(x=>x[1]===f.t)[0])}
+ if(v){pick(+v.dataset.v);$("#top").scrollIntoView({behavior:"smooth"})}};
+grid();panel();upd();
+$("#mq").innerHTML="🧋 Perles fondantes &nbsp;•&nbsp; Livraison 15 min &nbsp;•&nbsp; 2 achetés = 1 offert &nbsp;•&nbsp; Bissap boba made in Sénégal &nbsp;•&nbsp; ".repeat(8);
+$("#wa").href="https://wa.me/"+PH+"?text="+encodeURIComponent("Bonjour Bobaly 👋 Je voudrais commander un bubble tea !");
+function tick(){const n=new Date(),e=new Date(n);e.setHours(18,0,0,0);if(e<n)e.setDate(e.getDate()+1);const d=Math.floor((e-n)/1000),p=v=>String(v).padStart(2,"0");
+ $("#ch").firstChild.nodeValue=p(Math.floor(d/3600));$("#cm").firstChild.nodeValue=p(Math.floor(d%3600/60));$("#cs").firstChild.nodeValue=p(d%60)}
+tick();setInterval(tick,1000);
+const NM=["Awa","Moussa","Fatou","Ibrahima","Aïssatou","Cheikh"],QR=["Plateau","Mermoz","Almadies","Ouakam","Sacré-Cœur"];let si=0;
+setInterval(()=>{const s=$("#sp");s.textContent="🛍️ "+NM[si%6]+" ("+QR[si%5]+") vient de commander un "+F[(si*3)%F.length].n;s.classList.add("on");setTimeout(()=>s.classList.remove("on"),4200);si++;$("#lv").textContent=(12+si*2)+" commandes aujourd’hui"},9000);
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.15});
+$$(".rv").forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
